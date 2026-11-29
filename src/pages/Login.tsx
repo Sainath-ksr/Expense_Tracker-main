@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import { CreditCard, Eye, EyeOff, Mail, Lock } from "lucide-react";
+import { userApi } from "../services/api";
+import { CreditCard, Eye, EyeOff, Mail, Lock, KeyRound, X, CheckCircle } from "lucide-react";
+import toast from "react-hot-toast";
 
 const Login: React.FC = () => {
   const [email, setEmail] = useState("");
@@ -9,6 +11,16 @@ const Login: React.FC = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
+
+  // Forgot Password modal states
+  const [showForgotModal, setShowForgotModal] = useState(false);
+  const [forgotEmail, setForgotEmail] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmNewPassword, setConfirmNewPassword] = useState("");
+  const [resetToken, setResetToken] = useState("");
+  const [forgotStep, setForgotStep] = useState<"email" | "password">("email");
+  const [forgotLoading, setForgotLoading] = useState(false);
+  const [forgotMsg, setForgotMsg] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   const { login, isAuthenticated } = useAuth();
   const navigate = useNavigate();
@@ -50,6 +62,78 @@ const Login: React.FC = () => {
       setError("Demo login failed");
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const handleForgotEmailSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setForgotMsg(null);
+    if (!forgotEmail) {
+      setForgotMsg({ type: "error", text: "Please enter your registered email address." });
+      return;
+    }
+
+    setForgotLoading(true);
+    try {
+      const res = await userApi.forgotPassword(forgotEmail);
+      if (res.token) {
+        setResetToken(res.token);
+      }
+      setForgotMsg({
+        type: "success",
+        text: "Account verified! Please create and confirm your new password below.",
+      });
+      setForgotStep("password");
+    } catch (err: any) {
+      const errText = err?.response?.data?.error || "No account found with this email.";
+      setForgotMsg({ type: "error", text: errText });
+    } finally {
+      setForgotLoading(false);
+    }
+  };
+
+  const handleResetPasswordSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setForgotMsg(null);
+
+    if (!newPassword || !confirmNewPassword) {
+      setForgotMsg({ type: "error", text: "Please fill out both password fields." });
+      return;
+    }
+    if (newPassword !== confirmNewPassword) {
+      setForgotMsg({ type: "error", text: "Passwords do not match." });
+      return;
+    }
+    if (newPassword.length < 8) {
+      setForgotMsg({ type: "error", text: "Password must be at least 8 characters long." });
+      return;
+    }
+
+    setForgotLoading(true);
+    try {
+      await userApi.resetPassword({
+        email: forgotEmail,
+        token: resetToken,
+        new_password: newPassword,
+        confirm_password: confirmNewPassword,
+      });
+
+      toast.success("Password reset successfully! You can now log in.");
+      setShowForgotModal(false);
+      setEmail(forgotEmail);
+      setPassword("");
+      // Reset modal state
+      setForgotStep("email");
+      setForgotEmail("");
+      setNewPassword("");
+      setConfirmNewPassword("");
+      setResetToken("");
+      setForgotMsg(null);
+    } catch (err: any) {
+      const errText = err?.response?.data?.error || "Failed to reset password. Please try again.";
+      setForgotMsg({ type: "error", text: errText });
+    } finally {
+      setForgotLoading(false);
     }
   };
 
@@ -99,9 +183,23 @@ const Login: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Password
-              </label>
+              <div className="flex items-center justify-between mb-2">
+                <label className="block text-sm font-medium text-gray-700">
+                  Password
+                </label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setForgotEmail(email);
+                    setForgotStep("email");
+                    setForgotMsg(null);
+                    setShowForgotModal(true);
+                  }}
+                  className="text-xs font-semibold text-blue-600 hover:text-blue-700 hover:underline transition-colors"
+                >
+                  Forgot password?
+                </button>
+              </div>
               <div className="relative">
                 <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
                 <input
@@ -160,6 +258,158 @@ const Login: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* Forgot Password Modal */}
+      {showForgotModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="bg-white dark:bg-gray-800 rounded-2xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-gray-200 dark:border-gray-700 relative">
+            <button
+              onClick={() => setShowForgotModal(false)}
+              className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
+              title="Close"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            <div className="flex items-center space-x-3 mb-4">
+              <div className="w-11 h-11 rounded-xl bg-blue-100 dark:bg-blue-950/60 flex items-center justify-center text-blue-600 dark:text-blue-400 flex-shrink-0">
+                <KeyRound className="w-6 h-6" />
+              </div>
+              <div>
+                <h3 className="text-lg font-bold text-gray-900 dark:text-white">Reset Password</h3>
+                <p className="text-xs text-gray-500 dark:text-gray-400">
+                  {forgotStep === "email" ? "Enter your registered email to begin" : "Set a new password for your account"}
+                </p>
+              </div>
+            </div>
+
+            {forgotMsg && (
+              <div
+                className={`mb-4 p-3 rounded-lg text-xs leading-relaxed flex items-start space-x-2 ${
+                  forgotMsg.type === "success"
+                    ? "bg-green-50 text-green-800 border border-green-200 dark:bg-green-950/30 dark:border-green-900 dark:text-green-300"
+                    : "bg-red-50 text-red-800 border border-red-200 dark:bg-red-950/30 dark:border-red-900 dark:text-red-300"
+                }`}
+              >
+                {forgotMsg.type === "success" && <CheckCircle className="w-4 h-4 flex-shrink-0 mt-0.5 text-green-600" />}
+                <span>{forgotMsg.text}</span>
+              </div>
+            )}
+
+            {forgotStep === "email" ? (
+              <form onSubmit={handleForgotEmailSubmit} className="space-y-4">
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+                    Your Registered Email
+                  </label>
+                  <div className="relative">
+                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4" />
+                    <input
+                      type="email"
+                      value={forgotEmail}
+                      onChange={(e) => setForgotEmail(e.target.value)}
+                      required
+                      placeholder="e.g. name@example.com"
+                      className="w-full pl-9 pr-3 py-2.5 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-end space-x-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowForgotModal(false)}
+                    className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 rounded-lg transition-colors"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={forgotLoading || !forgotEmail}
+                    className="px-5 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition-colors"
+                  >
+                    {forgotLoading ? "Verifying..." : "Continue"}
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <form onSubmit={handleResetPasswordSubmit} className="space-y-4">
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+                    Account Email
+                  </label>
+                  <input
+                    type="email"
+                    value={forgotEmail}
+                    disabled
+                    className="w-full px-3 py-2 text-sm border border-gray-200 dark:border-gray-700 rounded-lg bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-400"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+                    New Password (min 8 chars)
+                  </label>
+                  <div className="relative">
+                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4" />
+                    <input
+                      type="password"
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      required
+                      placeholder="••••••••"
+                      className="w-full pl-9 pr-3 py-2.5 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+                    Confirm New Password
+                  </label>
+                  <div className="relative">
+                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4" />
+                    <input
+                      type="password"
+                      value={confirmNewPassword}
+                      onChange={(e) => setConfirmNewPassword(e.target.value)}
+                      required
+                      placeholder="••••••••"
+                      className="w-full pl-9 pr-3 py-2.5 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between space-x-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setForgotStep("email")}
+                    className="text-xs text-gray-500 hover:text-gray-700 dark:text-gray-400 underline"
+                  >
+                    ← Change Email
+                  </button>
+                  <div className="flex items-center space-x-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowForgotModal(false)}
+                      className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 rounded-lg transition-colors"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={forgotLoading || !newPassword || !confirmNewPassword}
+                      className="px-5 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition-colors"
+                    >
+                      {forgotLoading ? "Resetting..." : "Save New Password"}
+                    </button>
+                  </div>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 };

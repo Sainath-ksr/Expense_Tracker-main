@@ -161,6 +161,14 @@ export const userApi = {
     });
     toast.success("Password changed!");
   },
+  async forgotPassword(email: string): Promise<any> {
+    const res = await api.post("/forgot-password/", { email });
+    return res.data;
+  },
+  async resetPassword(data: { email?: string; token?: string; new_password: string; confirm_password: string }): Promise<any> {
+    const res = await api.post("/reset-password/", data);
+    return res.data;
+  },
   async deleteAccount(password: string): Promise<void> {
     await api.post("/delete-account/", { password });
     clearAuth();

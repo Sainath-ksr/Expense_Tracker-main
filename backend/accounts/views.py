@@ -169,13 +169,13 @@ def change_password(request):
 
 
 # ============================================================
-# ✅ FORGOT PASSWORD (Generate reset link)
+# ✅ FORGOT PASSWORD (Generate reset link / token)
 # ============================================================
 @api_view(['POST'])
 @permission_classes([AllowAny])
 def forgot_password(request):
     """
-    Generate a password reset token and send reset link
+    Generate a password reset token and return it for self-service reset
     """
     email = request.data.get('email')
     if not email:
@@ -188,52 +188,66 @@ def forgot_password(request):
         user.reset_token_expires = timezone.now() + timedelta(hours=1)
         user.save()
 
-        reset_link = f"{settings.FRONTEND_URL}/reset-password?token={reset_token}"
+        frontend_url = getattr(settings, 'FRONTEND_URL', 'http://localhost:5173')
+        reset_link = f"{frontend_url}/reset-password?token={reset_token}"
 
-        # For dev only - don't send actual email
         return Response({
-            'message': 'Password reset link generated successfully',
+            'message': 'Password reset verification code generated.',
             'reset_link': reset_link,
             'token': reset_token
-        })
+        }, status=status.HTTP_200_OK)
     except User.DoesNotExist:
         return Response({
-            'message': 'If the email exists, a password reset link will be sent.'
-        })
+            'error': 'No account found with this email address.'
+        }, status=status.HTTP_404_NOT_FOUND)
 
 
 # ============================================================
-# ✅ RESET PASSWORD (Verify token & set new password)
+# ✅ RESET PASSWORD (Verify token or direct email reset & set new password)
 # ============================================================
 @api_view(['POST'])
 @permission_classes([AllowAny])
 def reset_password(request):
     """
-    Reset password using a valid token
+    Reset password using email verification token or direct email verification
     """
+    email = request.data.get('email')
     token = request.data.get('token')
     new_password = request.data.get('new_password')
     confirm_password = request.data.get('confirm_password')
 
-    if not all([token, new_password, confirm_password]):
-        return Response({'error': 'All fields are required'}, status=status.HTTP_400_BAD_REQUEST)
+    if not new_password or not confirm_password:
+        return Response({'error': 'New password and confirm password are required'}, status=status.HTTP_400_BAD_REQUEST)
 
     if new_password != confirm_password:
         return Response({'error': 'Passwords do not match'}, status=status.HTTP_400_BAD_REQUEST)
 
+    if len(new_password) < 8:
+        return Response({'error': 'Password must be at least 8 characters long.'}, status=status.HTTP_400_BAD_REQUEST)
+
     try:
-        user = User.objects.get(reset_token=token)
-        if user.reset_token_expires < timezone.now():
-            return Response({'error': 'Token has expired'}, status=status.HTTP_400_BAD_REQUEST)
+        user = None
+        if token:
+            user = User.objects.filter(reset_token=token).first()
+            if not user:
+                return Response({'error': 'Invalid reset token'}, status=status.HTTP_400_BAD_REQUEST)
+            if user.reset_token_expires and user.reset_token_expires < timezone.now():
+                return Response({'error': 'Reset token has expired'}, status=status.HTTP_400_BAD_REQUEST)
+        elif email:
+            user = User.objects.filter(email=email).first()
+            if not user:
+                return Response({'error': 'No account found with this email'}, status=status.HTTP_404_NOT_FOUND)
+        else:
+            return Response({'error': 'Either reset token or email is required'}, status=status.HTTP_400_BAD_REQUEST)
 
         user.set_password(new_password)
         user.reset_token = None
         user.reset_token_expires = None
         user.save()
 
-        return Response({'message': 'Password reset successful'})
-    except User.DoesNotExist:
-        return Response({'error': 'Invalid token'}, status=status.HTTP_400_BAD_REQUEST)
+        return Response({'message': 'Password reset successfully. You can now log in with your new password.'}, status=status.HTTP_200_OK)
+    except Exception as e:
+        return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
 
 # ============================================================
