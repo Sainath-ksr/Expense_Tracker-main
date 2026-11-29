@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { CreditCard, Eye, EyeOff, User, Mail, Lock } from 'lucide-react';
+import { CreditCard, Eye, EyeOff, User, Mail, Lock, Check, X as XIcon } from 'lucide-react';
 import { useEffect } from 'react';
 
 const Signup: React.FC = () => {
@@ -220,7 +220,7 @@ const Signup: React.FC = () => {
                   value={formData.password}
                   onChange={handleChange}
                   className="w-full pl-10 pr-12 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors"
-                  placeholder="Create a strong password"
+                  placeholder="Enter your password"
                 />
                 <button
                   type="button"
@@ -230,6 +230,31 @@ const Signup: React.FC = () => {
                   {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                 </button>
               </div>
+
+              {/* Password Requirements Checklist */}
+              {formData.password && (
+                <div className="mt-2.5 p-3 bg-gray-50 dark:bg-gray-800/80 rounded-lg border border-gray-200 dark:border-gray-700 text-xs space-y-1.5">
+                  <p className="font-semibold text-gray-700 dark:text-gray-300">Password should contain:</p>
+                  <div className="grid grid-cols-2 gap-1.5 text-gray-600 dark:text-gray-400">
+                    <span className={`flex items-center gap-1.5 ${formData.password.length >= 8 ? 'text-green-600 dark:text-green-400 font-medium' : ''}`}>
+                      {formData.password.length >= 8 ? <Check className="w-3.5 h-3.5" /> : <span className="w-3.5 h-3.5 rounded-full border border-gray-400 inline-block" />}
+                      At least 8 characters
+                    </span>
+                    <span className={`flex items-center gap-1.5 ${/[A-Z]/.test(formData.password) ? 'text-green-600 dark:text-green-400 font-medium' : ''}`}>
+                      {/[A-Z]/.test(formData.password) ? <Check className="w-3.5 h-3.5" /> : <span className="w-3.5 h-3.5 rounded-full border border-gray-400 inline-block" />}
+                      An uppercase letter
+                    </span>
+                    <span className={`flex items-center gap-1.5 ${/[0-9]/.test(formData.password) ? 'text-green-600 dark:text-green-400 font-medium' : ''}`}>
+                      {/[0-9]/.test(formData.password) ? <Check className="w-3.5 h-3.5" /> : <span className="w-3.5 h-3.5 rounded-full border border-gray-400 inline-block" />}
+                      A number (0-9)
+                    </span>
+                    <span className={`flex items-center gap-1.5 ${/[!@#$%^&*(),.?":{}|<>]/.test(formData.password) ? 'text-green-600 dark:text-green-400 font-medium' : ''}`}>
+                      {/[!@#$%^&*(),.?":{}|<>]/.test(formData.password) ? <Check className="w-3.5 h-3.5" /> : <span className="w-3.5 h-3.5 rounded-full border border-gray-400 inline-block" />}
+                      A special character
+                    </span>
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Confirm Password Field */}

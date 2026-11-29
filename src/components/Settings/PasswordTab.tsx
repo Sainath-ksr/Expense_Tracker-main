@@ -10,6 +10,8 @@ const PasswordTab: React.FC = () => {
     current: false,
     new: false,
     confirm: false,
+    resetNew: false,
+    resetConfirm: false,
   });
   const [passwordData, setPasswordData] = useState({
     currentPassword: '',
@@ -454,16 +456,24 @@ const PasswordTab: React.FC = () => {
                   <div className="relative">
                     <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
                     <input
-                      type="password"
+                      type={showPasswords.resetNew ? "text" : "password"}
                       id="resetNewPassword"
                       name="newPassword"
                       value={forgotPasswordData.newPassword}
                       onChange={handleForgotPasswordChange}
-                      className={`w-full pl-10 pr-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent ${
+                      className={`w-full pl-10 pr-10 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent ${
                         errors.newPassword ? 'border-red-300' : 'border-gray-300'
                       }`}
                       placeholder="Enter new password"
                     />
+                    <button
+                      type="button"
+                      onClick={() => togglePasswordVisibility('resetNew')}
+                      className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                      aria-label={showPasswords.resetNew ? 'Hide password' : 'Show password'}
+                    >
+                      {showPasswords.resetNew ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                    </button>
                   </div>
                   {errors.newPassword && (
                     <p className="mt-1 text-sm text-red-600">{errors.newPassword}</p>
@@ -477,16 +487,24 @@ const PasswordTab: React.FC = () => {
                   <div className="relative">
                     <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
                     <input
-                      type="password"
+                      type={showPasswords.resetConfirm ? "text" : "password"}
                       id="resetConfirmPassword"
                       name="confirmPassword"
                       value={forgotPasswordData.confirmPassword}
                       onChange={handleForgotPasswordChange}
-                      className={`w-full pl-10 pr-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent ${
+                      className={`w-full pl-10 pr-10 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent ${
                         errors.confirmPassword ? 'border-red-300' : 'border-gray-300'
                       }`}
                       placeholder="Confirm new password"
                     />
+                    <button
+                      type="button"
+                      onClick={() => togglePasswordVisibility('resetConfirm')}
+                      className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                      aria-label={showPasswords.resetConfirm ? 'Hide password' : 'Show password'}
+                    >
+                      {showPasswords.resetConfirm ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                    </button>
                   </div>
                   {errors.confirmPassword && (
                     <p className="mt-1 text-sm text-red-600">{errors.confirmPassword}</p>
