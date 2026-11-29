@@ -14,6 +14,7 @@ urlpatterns = [
     
     # User profile endpoints
     path('profile/', views.UserProfileView.as_view(), name='user_profile'),
+    path('delete-account/', views.delete_account, name='delete_account'),
     path('budget/', views.BudgetManagementView.as_view(), name='budget_management'),
     path('settings/', views.user_settings, name='user_settings'),
     path('settings/', views.user_settings, name='user_settings'),

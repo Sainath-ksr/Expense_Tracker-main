@@ -1,11 +1,17 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
-import { User, Upload, Save } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { User, Upload, Save, AlertTriangle, Trash2, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 const ProfileTab: React.FC = () => {
-  const { user, updateUser } = useAuth();
+  const { user, updateUser, deleteAccount } = useAuth();
+  const navigate = useNavigate();
   const [isLoading, setIsLoading] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deletePassword, setDeletePassword] = useState('');
+  const [confirmPhrase, setConfirmPhrase] = useState('');
+  const [isDeleting, setIsDeleting] = useState(false);
   const [profileData, setProfileData] = useState({
     firstName: user?.firstName || '',
     lastName: user?.lastName || '',
@@ -231,6 +237,123 @@ const ProfileTab: React.FC = () => {
           </button>
         </div>
       </form>
+
+      {/* Danger Zone: Account Deletion */}
+      <div className="mt-12 pt-8 border-t border-red-200 dark:border-red-900/50">
+        <div className="bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-xl p-5 sm:p-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <div className="flex items-center space-x-2 text-red-600 dark:text-red-400">
+                <AlertTriangle className="w-5 h-5 flex-shrink-0" />
+                <h4 className="font-semibold text-base">Danger Zone: Delete Account</h4>
+              </div>
+              <p className="text-sm text-gray-600 dark:text-gray-400 max-w-xl">
+                Permanently delete your account and all associated data. Once confirmed, you will no longer be connected with us, and all your expenses, budgets, savings goals, and history will be completely wiped from our servers.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setDeletePassword('');
+                setConfirmPhrase('');
+                setShowDeleteModal(true);
+              }}
+              className="inline-flex items-center justify-center space-x-2 px-4 py-2.5 bg-red-600 hover:bg-red-700 text-white font-medium text-sm rounded-lg transition-colors shadow-sm flex-shrink-0"
+            >
+              <Trash2 className="w-4 h-4" />
+              <span>Delete Account</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Delete Confirmation Modal */}
+      {showDeleteModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="bg-white dark:bg-gray-800 rounded-2xl max-w-md w-full p-6 shadow-2xl border border-gray-200 dark:border-gray-700 relative">
+            <button
+              onClick={() => setShowDeleteModal(false)}
+              className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
+              title="Cancel"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            <div className="flex items-center space-x-3 text-red-600 dark:text-red-400 mb-4">
+              <div className="w-12 h-12 rounded-full bg-red-100 dark:bg-red-900/50 flex items-center justify-center flex-shrink-0">
+                <AlertTriangle className="w-6 h-6" />
+              </div>
+              <div>
+                <h3 className="text-lg font-bold text-gray-900 dark:text-white">Delete Account?</h3>
+                <p className="text-xs text-red-600 dark:text-red-400 font-medium">This action cannot be undone</p>
+              </div>
+            </div>
+
+            <div className="space-y-3 mb-6 text-sm text-gray-600 dark:text-gray-300">
+              <div className="p-3.5 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 rounded-lg text-xs leading-relaxed text-red-800 dark:text-red-300">
+                ⚠️ <strong>Warning:</strong> You will not be connected with us anymore. All your personal data, transaction records, recurring expenses, savings goals, category budgets, and reports will be <strong>permanently removed from our servers</strong>.
+              </div>
+
+              <div className="space-y-1.5 pt-2">
+                <label className="block text-xs font-medium text-gray-700 dark:text-gray-300">
+                  Type <span className="font-mono font-bold text-red-600 dark:text-red-400">DELETE MY ACCOUNT</span> to confirm:
+                </label>
+                <input
+                  type="text"
+                  value={confirmPhrase}
+                  onChange={(e) => setConfirmPhrase(e.target.value)}
+                  placeholder="DELETE MY ACCOUNT"
+                  className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-red-500 focus:border-transparent font-mono"
+                />
+              </div>
+
+              <div className="space-y-1.5 pt-1">
+                <label className="block text-xs font-medium text-gray-700 dark:text-gray-300">
+                  Enter your account password:
+                </label>
+                <input
+                  type="password"
+                  value={deletePassword}
+                  onChange={(e) => setDeletePassword(e.target.value)}
+                  placeholder="Your password"
+                  className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-red-500 focus:border-transparent"
+                />
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end space-x-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setShowDeleteModal(false)}
+                disabled={isDeleting}
+                className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 rounded-lg transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={confirmPhrase !== 'DELETE MY ACCOUNT' || !deletePassword || isDeleting}
+                onClick={async () => {
+                  try {
+                    setIsDeleting(true);
+                    await deleteAccount(deletePassword);
+                    setShowDeleteModal(false);
+                    navigate('/');
+                  } catch {
+                    // error handled in AuthContext with toast
+                  } finally {
+                    setIsDeleting(false);
+                  }
+                }}
+                className="inline-flex items-center space-x-2 px-4 py-2 text-sm font-medium text-white bg-red-600 hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition-colors"
+              >
+                <Trash2 className="w-4 h-4" />
+                <span>{isDeleting ? 'Deleting Everything...' : 'Permanently Delete'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

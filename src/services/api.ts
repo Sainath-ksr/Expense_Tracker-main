@@ -161,6 +161,11 @@ export const userApi = {
     });
     toast.success("Password changed!");
   },
+  async deleteAccount(password: string): Promise<void> {
+    await api.post("/delete-account/", { password });
+    clearAuth();
+    toast.success("Your account and all associated data have been permanently deleted.");
+  },
   async getSettings(): Promise<any> {
     try {
       const res = await api.get("/budget/");

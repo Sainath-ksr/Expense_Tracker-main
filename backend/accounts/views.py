@@ -118,6 +118,41 @@ class UserProfileView(generics.RetrieveUpdateAPIView):
 
 
 # ============================================================
+# ✅ DELETE ACCOUNT (Permanent Removal)
+# ============================================================
+@api_view(['POST', 'DELETE'])
+@permission_classes([permissions.IsAuthenticated])
+def delete_account(request):
+    """
+    Permanently delete the authenticated user's account and all associated data.
+    Requires password confirmation for security.
+    """
+    user = request.user
+    password = request.data.get('password')
+
+    if not password:
+        return Response(
+            {'error': 'Password is required to confirm account deletion.'},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+    if not user.check_password(password):
+        return Response(
+            {'error': 'Incorrect password. Account deletion aborted.'},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+    username = user.username
+    # User deletion cascades and deletes related expenses, budgets, savings goals, tokens, etc.
+    user.delete()
+
+    return Response(
+        {'message': f'Account for {username} and all associated data have been permanently deleted.'},
+        status=status.HTTP_200_OK
+    )
+
+
+# ============================================================
 # ✅ CHANGE PASSWORD
 # ============================================================
 @api_view(['POST'])

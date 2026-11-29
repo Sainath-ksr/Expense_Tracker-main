@@ -19,6 +19,7 @@ interface AuthContextType {
     confirmPassword?: string;
   }) => Promise<void>;
   logout: () => void;
+  deleteAccount: (password: string) => Promise<void>;
   updateUser: (userData: Partial<User>) => Promise<void>;
 }
 
@@ -154,6 +155,25 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   // ---------------------------------------------------------------------------
+  // DELETE ACCOUNT
+  // ---------------------------------------------------------------------------
+  const deleteAccount = async (password: string) => {
+    try {
+      setIsLoading(true);
+      await userApi.deleteAccount(password);
+      setUser(null);
+      setIsAuthenticated(false);
+    } catch (error: any) {
+      console.error("[Auth] Account deletion failed:", error);
+      const errorMsg = error?.response?.data?.error || error?.response?.data?.detail || "Failed to delete account. Please check your password.";
+      toast.error(errorMsg);
+      throw error;
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // ---------------------------------------------------------------------------
   // UPDATE PROFILE
   // ---------------------------------------------------------------------------
   const updateUser = async (userData: Partial<User>) => {
@@ -177,6 +197,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         login,
         register,
         logout,
+        deleteAccount,
         updateUser,
       }}
     >
